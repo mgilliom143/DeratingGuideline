@@ -1,0 +1,297 @@
+# Derating Guideline — Multi-Version History
+# Each version contains a full snapshot of all component types and rules.
+# Rule format: {stress_type: [method, value]} where method is:
+#   mult=multiplicative (factor), sub=subtractive (offset), abs=absolute (limit),
+#   dpp=derated_per_power, curve=[curve, [[x,y],...], x_label, x_source]
+# Optional per-type keys: notes, headers (custom column header overrides)
+
+latest_version: "5"
+standard: "Component Derating Standard Rev B"
+
+versions:
+
+  # ── Version 5 ─────────────────────────────────────────────────────
+  - version: "5"
+    date: "2026-03-24"
+    description: >
+      Added Op Amp, Regulator (linear), and Reference component types.
+      Renamed Inductor to Magnetics (includes transformers and inductors).
+      MOV voltage derating changed from 85% to 100%.
+      Added current derating to Electrolytic Capacitor (85%), Schottky Diode (85%),
+      Bridge Rectifier (85%), and Power FET (60%).
+      Removed voltage derating from Zener Diode.
+      Removed current derating from IC (now covered by Op Amp/Regulator subtypes).
+    renamed:
+      inductor: magnetics
+    types:
+      resistor:
+        stresses: [power, voltage, temperature]
+        notes: "Standard SMD voltage ratings: 0201=25V, 0402=50V, 0603=75V, 0805=150V, 1206+=200V"
+        rules: {power: [mult, 0.50], voltage: [mult, 0.90], temperature: [dpp]}
+      capacitor_film:
+        stresses: [voltage, temperature]
+        rules: {voltage: [mult, 0.90], temperature: [mult, 1.00]}
+      capacitor_electrolytic:
+        stresses: [voltage, current, temperature]
+        notes: "Temperature derated per current and lifetime"
+        rules: {voltage: [mult, 0.80], current: [mult, 0.85]}
+      capacitor_ceramic:
+        stresses: [voltage, temperature]
+        rules: {voltage: [mult, 0.75], temperature: [mult, 1.00]}
+      capacitor_safety:
+        stresses: [voltage, temperature]
+        notes: "No derating required"
+        rules: {voltage: [mult, 1.00], temperature: [mult, 1.00]}
+      mov:
+        stresses: [voltage, temperature]
+        notes: "Max AC voltage should exceed 10% above nominal"
+        headers: {voltage: "Max DC Voltage"}
+        rules: {voltage: [mult, 1.00], temperature: [sub, 25]}
+      magnetics:
+        stresses: [current, temperature]
+        notes: "Saturation current. Temperature limit based on insulation class"
+        headers: {current: "Saturation Current"}
+        rules: {current: [mult, 0.85], temperature: [sub, 25]}
+      ferrite_bead:
+        stresses: [current]
+        rules: {current: [mult, 0.85]}
+      op_amp:
+        stresses: [power, voltage, current, temperature]
+        headers: {current: "Rated Output Current"}
+        rules: {power: [mult, 0.80], voltage: [mult, 0.90], current: [mult, 0.85], temperature: [sub, 25]}
+      regulator:
+        stresses: [power, voltage, current, temperature]
+        notes: "Linear regulators (LDO). Switch-mode regulators (buck, boost, SMPS, DC-DC) use the IC category"
+        headers: {voltage: "Rated Input Voltage", current: "Rated Output Current"}
+        rules: {power: [mult, 0.80], voltage: [mult, 0.90], current: [mult, 0.85], temperature: [sub, 25]}
+      reference:
+        stresses: [voltage, temperature]
+        headers: {voltage: "Rated Input Voltage"}
+        rules: {voltage: [mult, 0.90], temperature: [sub, 25]}
+      ic:
+        stresses: [voltage, temperature]
+        rules: {voltage: [mult, 1.00], temperature: [sub, 25]}
+      signal_fet:
+        stresses: [voltage, current, temperature]
+        rules: {voltage: [mult, 0.85], current: [mult, 0.60], temperature: [sub, 25]}
+      power_fet:
+        stresses: [power, voltage, current, temperature]
+        rules: {power: [mult, 0.80], voltage: [mult, 0.85], current: [mult, 0.60], temperature: [sub, 25]}
+      bjt:
+        stresses: [voltage, current, temperature]
+        rules: {voltage: [mult, 0.85], current: [mult, 0.60], temperature: [sub, 25]}
+      pcb:
+        stresses: [temperature]
+        notes: "100C max for 130-degree Tg materials. This limits the temperature of all components on the board"
+        rules: {temperature: [abs, 100]}
+      diode:
+        stresses: [voltage, current, temperature]
+        rules: {voltage: [mult, 0.85], current: [mult, 0.85], temperature: [sub, 25]}
+      schottky_diode:
+        stresses: [voltage, current, temperature]
+        rules: {voltage: [mult, 0.70], current: [mult, 0.85], temperature: [sub, 25]}
+      tvs:
+        stresses: [voltage, temperature]
+        notes: "Voltage derating applies to reverse standoff voltage"
+        rules: {voltage: [mult, 1.00], temperature: [sub, 25]}
+      zener_diode:
+        stresses: [power, temperature]
+        rules: {power: [mult, 0.50], temperature: [sub, 25]}
+      bridge_rectifier:
+        stresses: [voltage, current, temperature]
+        rules: {voltage: [mult, 0.70], current: [mult, 0.85], temperature: [sub, 25]}
+      led:
+        stresses: [current, temperature]
+        rules: {current: [mult, 0.50], temperature: [sub, 25]}
+      fuse:
+        stresses: [voltage, current]
+        rules: {voltage: [mult, 1.00], current: [mult, 0.50]}
+      connector:
+        stresses: [current]
+        rules: {current: [mult, 0.80]}
+      jumper:
+        stresses: [power, current, temperature]
+        notes: "Zero-ohm resistor or wire jumper"
+        rules: {power: [mult, 0.50], current: [mult, 0.85], temperature: [dpp]}
+      other:
+        stresses: [power, voltage, current, temperature]
+        rules: {power: [mult, 0.50], voltage: [mult, 0.85], current: [mult, 0.85], temperature: [sub, 25]}
+
+  # ── Version 4 ─────────────────────────────────────────────────────
+  - version: "4"
+    date: "2026-03-19"
+    description: >
+      Removed current derating from Resistor (was only applicable to jumpers).
+      Changed Resistor and Jumper temperature method from curve to derated-per-power.
+    types:
+      resistor:
+        stresses: [power, voltage, temperature]
+        notes: "Standard SMD voltage ratings: 0201=25V, 0402=50V, 0603=75V, 0805=150V, 1206+=200V"
+        rules: {power: [mult, 0.50], voltage: [mult, 0.90], temperature: [dpp]}
+      capacitor_film:
+        stresses: [voltage, temperature]
+        rules: {voltage: [mult, 0.90], temperature: [mult, 1.00]}
+      capacitor_electrolytic:
+        stresses: [voltage, temperature]
+        notes: "Temperature derated per current and lifetime"
+        rules: {voltage: [mult, 0.80]}
+      capacitor_ceramic:
+        stresses: [voltage, temperature]
+        rules: {voltage: [mult, 0.75], temperature: [mult, 1.00]}
+      capacitor_safety:
+        stresses: [voltage, temperature]
+        notes: "No derating required"
+        rules: {voltage: [mult, 1.00], temperature: [mult, 1.00]}
+      mov:
+        stresses: [voltage, temperature]
+        notes: "Max AC voltage should exceed 10% above nominal"
+        rules: {voltage: [mult, 0.85], temperature: [sub, 25]}
+      inductor:
+        stresses: [current, temperature]
+        notes: "Saturation current should also be evaluated. Temperature limit based on insulation class"
+        rules: {current: [mult, 0.85], temperature: [sub, 25]}
+      ferrite_bead:
+        stresses: [current]
+        rules: {current: [mult, 0.85]}
+      ic:
+        stresses: [voltage, current, temperature]
+        notes: "Current derating applies to LDOs, OpAmps, and similar current-output ICs"
+        rules: {voltage: [mult, 1.00], current: [mult, 0.85], temperature: [sub, 25]}
+      signal_fet:
+        stresses: [voltage, current, temperature]
+        rules: {voltage: [mult, 0.85], current: [mult, 0.60], temperature: [sub, 25]}
+      power_fet:
+        stresses: [power, voltage, temperature]
+        rules: {power: [mult, 0.80], voltage: [mult, 0.85], temperature: [sub, 25]}
+      bjt:
+        stresses: [voltage, current, temperature]
+        rules: {voltage: [mult, 0.85], current: [mult, 0.60], temperature: [sub, 25]}
+      pcb:
+        stresses: [temperature]
+        notes: "100C max for 130-degree Tg materials. This limits the temperature of all components on the board"
+        rules: {temperature: [abs, 100]}
+      diode:
+        stresses: [voltage, current, temperature]
+        rules: {voltage: [mult, 0.85], current: [mult, 0.85], temperature: [sub, 25]}
+      schottky_diode:
+        stresses: [voltage, temperature]
+        rules: {voltage: [mult, 0.70], temperature: [sub, 25]}
+      tvs:
+        stresses: [voltage, temperature]
+        notes: "Voltage derating applies to reverse standoff voltage"
+        rules: {voltage: [mult, 1.00], temperature: [sub, 25]}
+      zener_diode:
+        stresses: [power, voltage, temperature]
+        rules: {power: [mult, 0.50], voltage: [mult, 1.00], temperature: [sub, 25]}
+      bridge_rectifier:
+        stresses: [voltage, temperature]
+        rules: {voltage: [mult, 0.70], temperature: [sub, 25]}
+      led:
+        stresses: [current, temperature]
+        rules: {current: [mult, 0.50], temperature: [sub, 25]}
+      fuse:
+        stresses: [voltage, current]
+        rules: {voltage: [mult, 1.00], current: [mult, 0.50]}
+      connector:
+        stresses: [current]
+        rules: {current: [mult, 0.80]}
+      jumper:
+        stresses: [power, current, temperature]
+        notes: "Zero-ohm resistor or wire jumper"
+        rules: {power: [mult, 0.50], current: [mult, 0.85], temperature: [dpp]}
+      other:
+        stresses: [power, voltage, current, temperature]
+        rules: {power: [mult, 0.50], voltage: [mult, 0.85], current: [mult, 0.85], temperature: [sub, 25]}
+
+  # ── Version 3 ─────────────────────────────────────────────────────
+  - version: "3"
+    date: "2026-03-19"
+    description: >
+      Initial tracked version. Resistor includes current derating (for jumper/zero-ohm).
+      Resistor and Jumper use curve-based temperature derating with explicit derating points.
+    types:
+      resistor:
+        stresses: [power, voltage, current, temperature]
+        notes: "Current derating applies to jumper (zero-ohm) resistors only. Standard SMD voltage ratings: 0201=25V, 0402=50V, 0603=75V, 0805=150V, 1206+=200V"
+        rules:
+          power: [mult, 0.50]
+          voltage: [mult, 0.90]
+          current: [mult, 0.85]
+          temperature: [curve, [[70, 1.0], [125, 0.0]], ambient_temp, temperature]
+      capacitor_film:
+        stresses: [voltage, temperature]
+        rules: {voltage: [mult, 0.90], temperature: [mult, 1.00]}
+      capacitor_electrolytic:
+        stresses: [voltage, temperature]
+        notes: "Temperature derated per current and lifetime"
+        rules: {voltage: [mult, 0.80]}
+      capacitor_ceramic:
+        stresses: [voltage, temperature]
+        rules: {voltage: [mult, 0.75], temperature: [mult, 1.00]}
+      capacitor_safety:
+        stresses: [voltage, temperature]
+        notes: "No derating required"
+        rules: {voltage: [mult, 1.00], temperature: [mult, 1.00]}
+      mov:
+        stresses: [voltage, temperature]
+        notes: "Max AC voltage should exceed 10% above nominal"
+        rules: {voltage: [mult, 0.85], temperature: [sub, 25]}
+      inductor:
+        stresses: [current, temperature]
+        notes: "Saturation current should also be evaluated. Temperature limit based on insulation class"
+        rules: {current: [mult, 0.85], temperature: [sub, 25]}
+      ferrite_bead:
+        stresses: [current]
+        rules: {current: [mult, 0.85]}
+      ic:
+        stresses: [voltage, current, temperature]
+        notes: "Current derating applies to LDOs, OpAmps, and similar current-output ICs"
+        rules: {voltage: [mult, 1.00], current: [mult, 0.85], temperature: [sub, 25]}
+      signal_fet:
+        stresses: [voltage, current, temperature]
+        rules: {voltage: [mult, 0.85], current: [mult, 0.60], temperature: [sub, 25]}
+      power_fet:
+        stresses: [power, voltage, temperature]
+        rules: {power: [mult, 0.80], voltage: [mult, 0.85], temperature: [sub, 25]}
+      bjt:
+        stresses: [voltage, current, temperature]
+        rules: {voltage: [mult, 0.85], current: [mult, 0.60], temperature: [sub, 25]}
+      pcb:
+        stresses: [temperature]
+        notes: "100C max for 130-degree Tg materials. This limits the temperature of all components on the board"
+        rules: {temperature: [abs, 100]}
+      diode:
+        stresses: [voltage, current, temperature]
+        rules: {voltage: [mult, 0.85], current: [mult, 0.85], temperature: [sub, 25]}
+      schottky_diode:
+        stresses: [voltage, temperature]
+        rules: {voltage: [mult, 0.70], temperature: [sub, 25]}
+      tvs:
+        stresses: [voltage, temperature]
+        notes: "Voltage derating applies to reverse standoff voltage"
+        rules: {voltage: [mult, 1.00], temperature: [sub, 25]}
+      zener_diode:
+        stresses: [power, voltage, temperature]
+        rules: {power: [mult, 0.50], voltage: [mult, 1.00], temperature: [sub, 25]}
+      bridge_rectifier:
+        stresses: [voltage, temperature]
+        rules: {voltage: [mult, 0.70], temperature: [sub, 25]}
+      led:
+        stresses: [current, temperature]
+        rules: {current: [mult, 0.50], temperature: [sub, 25]}
+      fuse:
+        stresses: [voltage, current]
+        rules: {voltage: [mult, 1.00], current: [mult, 0.50]}
+      connector:
+        stresses: [current]
+        rules: {current: [mult, 0.80]}
+      jumper:
+        stresses: [power, current, temperature]
+        notes: "Zero-ohm resistor or wire jumper"
+        rules:
+          power: [mult, 0.50]
+          current: [mult, 0.85]
+          temperature: [curve, [[70, 1.0], [125, 0.0]], ambient_temp, temperature]
+      other:
+        stresses: [power, voltage, current, temperature]
+        rules: {power: [mult, 0.50], voltage: [mult, 0.85], current: [mult, 0.85], temperature: [sub, 25]}
